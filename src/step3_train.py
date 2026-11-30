@@ -82,15 +82,29 @@ def speaker_folds(speakers, is_aug):
             yield held_out, train, test
 
 
+def merge_ignore(labels):
+    """Gộp mọi nhãn có hành động IGNORE (noise, silence) thành 1 nhãn "ignore".
+
+    Thiết bị xử lý noise và silence y hệt nhau (đều bỏ qua), nên nhầm lẫn
+    giữa 2 lớp này không làm sai gì cả. Điểm "gộp ignore" phản ánh đúng việc
+    đó; điểm từng lớp riêng vẫn được in để so sánh.
+    """
+    return np.array(["ignore" if ACTION_MAP.get(v) == "IGNORE" else v
+                     for v in labels])
+
+
 def evaluate(model, X, y, speakers, is_aug):
-    y_true, y_pred, per_speaker = [], [], {}
+    y_true, y_pred, per_speaker, per_speaker_merged = [], [], {}, {}
     for name, train, test in speaker_folds(speakers, is_aug):
         fitted = clone(model).fit(X[train], y[train])
         pred = fitted.predict(X[test])
         per_speaker[name] = accuracy_score(y[test], pred)
+        per_speaker_merged[name] = accuracy_score(merge_ignore(y[test]),
+                                                  merge_ignore(pred))
         y_true.append(y[test])
         y_pred.append(pred)
-    return np.concatenate(y_true), np.concatenate(y_pred), per_speaker
+    return (np.concatenate(y_true), np.concatenate(y_pred), per_speaker,
+            per_speaker_merged)
 
 
 def main():
@@ -104,12 +118,17 @@ def main():
 
     scores = {}
     for name, model in MODELS.items():
-        y_true, y_pred, per_speaker = evaluate(model, X, y, speakers, is_aug)
+        y_true, y_pred, per_speaker, per_merged = evaluate(
+            model, X, y, speakers, is_aug)
         acc = accuracy_score(y_true, y_pred)
         scores[name] = acc
 
         print(f"===== {name} | accuracy held-out-speaker = {acc:.3f} =====")
         print("  " + "  ".join(f"{s}={v:.3f}" for s, v in per_speaker.items()))
+        print("  [gộp noise+silence] "
+              + "  ".join(f"{s}={v:.3f}" for s, v in per_merged.items()))
+        print(f"  accuracy gộp noise+silence = "
+              f"{accuracy_score(merge_ignore(y_true), merge_ignore(y_pred)):.3f}")
         print(classification_report(y_true, y_pred, labels=labels, digits=3))
         plot_confusion(y_true, y_pred, labels, name)
 

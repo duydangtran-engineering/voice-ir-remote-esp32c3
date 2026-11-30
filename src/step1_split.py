@@ -133,7 +133,7 @@ def split_mechanical(y):
     return [(c, "") for c in chunks]
 
 
-def process_label(label):
+def process_label(label, only=()):
     src_dir = RAW_DIR / label
     dst_dir = CLIPS_DIR / label
     if not src_dir.exists():
@@ -144,6 +144,8 @@ def process_label(label):
     total = 0
     for path in sorted(src_dir.iterdir()):
         if path.suffix.lower() not in AUDIO_EXT:
+            continue
+        if only and not any(path.stem.startswith(p) for p in only):
             continue
         y = audio_io.load(path, sr=SAMPLE_RATE)
         y = librosa.util.normalize(y)
@@ -179,8 +181,16 @@ def process_label(label):
 
 
 def main():
-    labels = sys.argv[1:] or LABELS
-    grand = sum(process_label(label) for label in labels)
+    # Dùng: python step1_split.py                       (cắt tất cả như cũ)
+    #       python step1_split.py --only dangpc ducpc   (chỉ cắt file mới thu,
+    #       không đụng tới clip cũ đã được dọn tay)
+    argv = sys.argv[1:]
+    only = ()
+    if "--only" in argv:
+        i = argv.index("--only")
+        only, argv = tuple(argv[i + 1:]), argv[:i]
+    labels = argv or LABELS
+    grand = sum(process_label(label, only) for label in labels)
     print(f"\nTổng số clip: {grand}")
     print(f"Nghe lại bằng tai trong {CLIPS_DIR} trước khi train.")
     print("File tên có _LONG/_SHORT là đoạn bất thường (2 từ dính liền / có thể "

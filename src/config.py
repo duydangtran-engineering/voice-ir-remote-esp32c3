@@ -63,7 +63,12 @@ USE_VOICED_DURATION = True
 # giống lệnh. "silence" chỉ là tiếng nền của phòng - quạt, tiếng xe, phòng
 # trống. Hai lớp này tách riêng vì nghe hoàn toàn khác nhau, và chỉ "silence"
 # mới an toàn để trộn vào clip lệnh khi augment.
-LABELS = ["tang", "giam", "bat", "tat", "on", "off", "mode", "noise", "silence"]
+# Từng thử thêm on/off/up/down tiếng Anh (Google Speech Commands) nhưng bỏ: người dùng
+# thật không nói tiếng Anh, và model học "giọng + mic của nhóm = lớp tiếng Việt"
+# nên "up" bị đoán thành "tat" ~90% khi nói bằng mic thật. Dữ liệu cũ được cất ở
+# data/archive_google_en/. Muốn thêm lại: bỏ comment dòng LABELS bên dưới.
+LABELS = ["tang", "giam", "bat", "tat", "mode", "noise", "silence"]
+# LABELS = ["tang", "giam", "bat", "tat", "on", "off", "up", "down", "mode", "noise", "silence"]
 
 # Từ đồng nghĩa được gộp ở tầng hành động (action), không gộp trong model.
 # Firmware dùng chung bảng này, nên thêm từ đồng nghĩa không bao giờ cần train lại.
@@ -71,9 +76,7 @@ ACTION_MAP = {
     "tang": "VOLUME_UP",
     "giam": "VOLUME_DOWN",
     "bat": "POWER_ON",
-    "on": "POWER_ON",
     "tat": "POWER_OFF",
-    "off": "POWER_OFF",
     "mode": "MODE_SWITCH",
     "noise": "IGNORE",
     "silence": "IGNORE",
